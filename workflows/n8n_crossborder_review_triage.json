@@ -1,0 +1,179 @@
+{
+  "name": "闽商智服 - 跨境电商差评与外贸询盘自动化分级工作流 (n8n)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      },
+      "id": "node-schedule",
+      "name": "每4小时定时巡检",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crossborder-review-ingest",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook 实时接收评论/询盘",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 数据清洗 + 幂等去重键构造 + 长度截断防 Token 爆炸\nconst items = $input.all();\nreturn items.map((item) => {\n  const d = item.json.body || item.json;\n  const cleanText = String(d.text || '').replace(/\\s+/g, ' ').trim().slice(0, 800);\n  return {\n    json: {\n      review_id: d.review_id || `RV-${Date.now()}`,\n      platform: d.platform || 'Unknown',\n      sku: d.sku || 'UNKNOWN',\n      batch_no: d.batch_no || '',\n      rating: Number(d.rating ?? 3),\n      author: d.author || 'Anonymous',\n      text: cleanText,\n      created_at: d.created_at || new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "node-clean",
+      "name": "数据清洗与字段标准化",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.LLM_BASE_URL || 'https://api.deepseek.com/v1'}}/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.LLM_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{$env.LLM_FAST_MODEL || 'deepseek-chat'}}\",\n  \"temperature\": 0.1,\n  \"response_format\": {\"type\": \"json_object\"},\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"你是福建鞋服/跨境电商售后与外贸分拣助手。必须严格输出 JSON，包含字段：sentiment(positive/neutral/negative), category(quality_defect/sizing/logistics_customs/b2b_inquiry/policy_dispute/praise), priority(P0/P1/P2), root_cause, needs_human_approval(boolean), owner_team(售后主管/跨境物流/商品质检/外贸业务/客服组), reply_draft。红线：涉及开胶质量/假货过敏/12315差评威胁/清关超10天/索赔超30元一律标记 P0 且 needs_human_approval=true，严禁在草稿中承诺超额赔付。\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"平台={{$json.platform}} | SKU={{$json.sku}} | 批次={{$json.batch_no}} | 星级={{$json.rating}} | 原文={{$json.text}}\"\n    }\n  ]\n}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "node-llm",
+      "name": "大模型 JSON 结构化归因 (OpenAI 兼容)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 400],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "// 解析结构化 JSON 并合并原始业务元数据，防止模型输出非法格式打断流程\nconst raw = $input.first().json;\nconst orig = $('数据清洗与字段标准化').first().json;\nlet parsed = {};\ntry {\n  const content = raw.choices?.[0]?.message?.content || '{}';\n  parsed = JSON.parse(content);\n} catch (e) {\n  parsed = {\n    sentiment: 'negative',\n    category: 'parse_error',\n    priority: 'P1',\n    root_cause: 'JSON解析失败，自动降级人工复核',\n    needs_human_approval: true,\n    owner_team: '售后主管',\n    reply_draft: '已收到您的反馈，已升级专员核实跟进。'\n  };\n}\nreturn [{ json: { ...orig, ...parsed } }];"
+      },
+      "id": "node-parse",
+      "name": "Schema 校验与异常兜底",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.priority}}",
+              "rightValue": "P0",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "leftValue": "={{$json.needs_human_approval}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "node-if",
+      "name": "是否命中 P0 高危红线?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1220, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.FEISHU_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"msg_type\": \"interactive\",\n  \"card\": {\n    \"header\": {\n      \"template\": \"red\",\n      \"title\": {\"tag\": \"plain_text\", \"content\": \"【{{$json.priority}} 跨境/售后告警】{{$json.platform}} · {{$json.sku}}\"}\n    },\n    \"elements\": [\n      {\n        \"tag\": \"div\",\n        \"text\": {\n          \"tag\": \"lark_md\",\n          \"content\": \"**单号**：{{$json.review_id}} ｜ **批次**：{{$json.batch_no || '无'}}\\n**归因**：{{$json.root_cause}}\\n**指派**：{{$json.owner_team}}\\n**建议回复草稿（待人工确认）**：{{$json.reply_draft}}\"\n        }\n      }\n    ]\n  }\n}"
+      },
+      "id": "node-feishu",
+      "name": "推送飞书高危审批告警卡",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1490, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.FEISHU_BITABLE_RECORD_URL || 'http://127.0.0.1:8000/api/feishu/webhook'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"fields\": {\n    \"评论ID\": \"{{$json.review_id}}\",\n    \"平台\": \"{{$json.platform}}\",\n    \"SKU\": \"{{$json.sku}}\",\n    \"优先级\": \"{{$json.priority}}\",\n    \"分类\": \"{{$json.category}}\",\n    \"根因摘要\": \"{{$json.root_cause}}\",\n    \"责任团队\": \"{{$json.owner_team}}\",\n    \"回复草稿\": \"{{$json.reply_draft}}\"\n  }\n}"
+      },
+      "id": "node-bitable",
+      "name": "写入飞书多维表格台账",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1490, 520]
+    }
+  ],
+  "connections": {
+    "每4小时定时巡检": {
+      "main": [[{"node": "数据清洗与字段标准化", "type": "main", "index": 0}]]
+    },
+    "Webhook 实时接收评论/询盘": {
+      "main": [[{"node": "数据清洗与字段标准化", "type": "main", "index": 0}]]
+    },
+    "数据清洗与字段标准化": {
+      "main": [[{"node": "大模型 JSON 结构化归因 (OpenAI 兼容)", "type": "main", "index": 0}]]
+    },
+    "大模型 JSON 结构化归因 (OpenAI 兼容)": {
+      "main": [[{"node": "Schema 校验与异常兜底", "type": "main", "index": 0}]]
+    },
+    "Schema 校验与异常兜底": {
+      "main": [
+        [
+          {"node": "是否命中 P0 高危红线?", "type": "main", "index": 0},
+          {"node": "写入飞书多维表格台账", "type": "main", "index": 0}
+        ]
+      ]
+    },
+    "是否命中 P0 高危红线?": {
+      "main": [
+        [{"node": "推送飞书高危审批告警卡", "type": "main", "index": 0}],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

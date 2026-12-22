@@ -1,0 +1,168 @@
+app:
+  description: 闽南鞋服/跨境电商差评与外贸询盘自动归因、高危飞书告警与草稿生成工作流（可直接导入 Dify Studio）
+  icon: "🚨"
+  icon_background: "#FFEAD5"
+  mode: workflow
+  name: 闽商智服-跨境差评与询盘分级工作流
+kind: app
+version: 0.1.3
+workflow:
+  environment_variables:
+    - id: env-feishu-webhook
+      name: FEISHU_WEBHOOK_URL
+      value: ""
+      value_type: secret
+  features: {}
+  graph:
+    edges:
+      - id: e1
+        source: start
+        target: llm-classify
+      - id: e2
+        source: llm-classify
+        target: code-parse
+      - id: e3
+        source: code-parse
+        target: if-high-risk
+      - id: e4
+        source: if-high-risk
+        sourceHandle: "true"
+        target: http-feishu
+      - id: e5
+        source: http-feishu
+        target: end-high
+      - id: e6
+        source: if-high-risk
+        sourceHandle: "false"
+        target: end-normal
+    nodes:
+      - id: start
+        type: custom
+        data:
+          type: start
+          title: 输入评论或外贸询盘
+          variables:
+            - label: 平台
+              variable: platform
+              type: text-input
+              required: true
+            - label: SKU
+              variable: sku
+              type: text-input
+              required: true
+            - label: 批次号
+              variable: batch_no
+              type: text-input
+              required: false
+            - label: 评论或询盘原文
+              variable: review_text
+              type: paragraph
+              required: true
+      - id: llm-classify
+        type: custom
+        data:
+          type: llm
+          title: 结构化归因与草稿生成
+          model:
+            provider: openai_api_compatible
+            name: deepseek-chat
+            mode: chat
+            completion_params:
+              temperature: 0.1
+          prompt_template:
+            - role: system
+              text: >-
+                你是福建鞋服/跨境电商运营与售后分拣助手。请只输出纯 JSON（不要 markdown 代码块），
+                字段：priority(P0/P1/P2), category(quality_defect/sizing/logistics_customs/b2b_inquiry/policy_dispute/praise),
+                owner_team, needs_human_approval(true/false), root_cause, reply_draft。
+                红线：涉及开胶质量、假货/过敏、12315/差评威胁、清关超10天或额外索赔一律 P0 且 needs_human_approval=true，严禁在草稿里承诺赔付金额。
+            - role: user
+              text: "平台：{{#start.platform#}} | SKU：{{#start.sku#}} | 批次：{{#start.batch_no#}} | 原文：{{#start.review_text#}}"
+      - id: code-parse
+        type: custom
+        data:
+          type: code
+          title: JSON 解析与红线兜底
+          code_language: python3
+          variables:
+            - variable: raw_json
+              value_selector: ["llm-classify", "text"]
+          code: |
+            import json
+            def main(raw_json: str) -> dict:
+                try:
+                    data = json.loads(raw_json.strip().strip("```json").strip("```"))
+                except Exception:
+                    data = {
+                        "priority": "P1",
+                        "category": "parse_error",
+                        "owner_team": "售后主管",
+                        "needs_human_approval": True,
+                        "root_cause": "模型输出非标准JSON，自动降级人工复核",
+                        "reply_draft": "已收到您的反馈，专属售后专员将在2小时内联系处理。"
+                    }
+                return {
+                    "priority": str(data.get("priority", "P1")),
+                    "category": str(data.get("category", "unknown")),
+                    "owner_team": str(data.get("owner_team", "客服组")),
+                    "is_high_risk": "true" if (data.get("priority") == "P0" or data.get("needs_human_approval")) else "false",
+                    "root_cause": str(data.get("root_cause", "")),
+                    "reply_draft": str(data.get("reply_draft", "")),
+                }
+          outputs:
+            priority: {type: string}
+            category: {type: string}
+            owner_team: {type: string}
+            is_high_risk: {type: string}
+            root_cause: {type: string}
+            reply_draft: {type: string}
+      - id: if-high-risk
+        type: custom
+        data:
+          type: if-else
+          title: 判定是否触发飞书 P0 告警
+          logical_operator: and
+          conditions:
+            - variable_selector: ["code-parse", "is_high_risk"]
+              comparison_operator: is
+              value: "true"
+      - id: http-feishu
+        type: custom
+        data:
+          type: http-request
+          title: 推送飞书群告警卡片
+          method: post
+          url: "{{#env.FEISHU_WEBHOOK_URL#}}"
+          headers: "Content-Type: application/json"
+          body:
+            type: json
+            data: >-
+              {"msg_type":"text","content":{"text":"【{{#code-parse.priority#}} 告警】{{#start.platform#}} {{#start.sku#}} | 归因：{{#code-parse.root_cause#}} | 指派：{{#code-parse.owner_team#}} | 建议草稿：{{#code-parse.reply_draft#}}"}}
+      - id: end-high
+        type: custom
+        data:
+          type: end
+          title: 输出（高危已告警）
+          outputs:
+            - variable: priority
+              value_selector: ["code-parse", "priority"]
+            - variable: owner_team
+              value_selector: ["code-parse", "owner_team"]
+            - variable: root_cause
+              value_selector: ["code-parse", "root_cause"]
+            - variable: reply_draft
+              value_selector: ["code-parse", "reply_draft"]
+      - id: end-normal
+        type: custom
+        data:
+          type: end
+          title: 输出（常规归档）
+          outputs:
+            - variable: priority
+              value_selector: ["code-parse", "priority"]
+            - variable: owner_team
+              value_selector: ["code-parse", "owner_team"]
+            - variable: root_cause
+              value_selector: ["code-parse", "root_cause"]
+            - variable: reply_draft
+              value_selector: ["code-parse", "reply_draft"]

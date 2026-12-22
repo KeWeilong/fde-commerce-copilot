@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/erp.db
+data/erp.db-journal
+data/kb_vec_cache.json
+data/kb/*/uploaded_*
+eval/last_run.json
+eval/last_run_live.json
+docs/demo_video/*.mp4
+docs/个人简历_*
+docs/*自用勿上传*
+workflows/output/
+*.log
+
+# Local-only personal / job-search / presentation notes (never push to public GitHub)
+docs/JOB_APPLICATION_PLAYBOOK.md
+docs/RESUME_AND_INTERVIEW_QA.md
+docs/PROJECT_FULL_FLOW.md
+docs/DEMO_SCRIPT.md
+docs/PUBLISH_AND_DEPLOY_GUIDE.md
+docs/demo_video/

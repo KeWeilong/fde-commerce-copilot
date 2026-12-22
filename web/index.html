@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>闽商智服 FDE Copilot · 智能交付控制台</title>
+<style>
+  :root{
+    --bg:#F5F5F7;
+    --surface:#FFFFFF;
+    --surface-sub:#F9F9FB;
+    --track:#E8E8ED;
+    --line:rgba(0,0,0,0.08);
+    --line-strong:rgba(0,0,0,0.14);
+    --text:#1D1D1F;
+    --muted:#6E6E73;
+    --blue:#0071E3;
+    --blue-hover:#0077ED;
+    --blue-soft:rgba(0,113,227,0.10);
+    --green:#248A3D;
+    --green-bg:rgba(52,199,89,0.12);
+    --amber:#B25000;
+    --amber-bg:rgba(255,149,0,0.13);
+    --red:#D70015;
+    --red-bg:rgba(255,59,48,0.11);
+    --purple:#8944AB;
+    --purple-bg:rgba(175,82,222,0.11);
+    --shadow-sm:0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
+    --shadow-md:0 2px 6px rgba(0,0,0,0.04), 0 12px 28px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* Frosted macOS Top Bar */
+  header{
+    position:sticky; top:0; z-index:40;
+    display:flex; align-items:center; gap:12px; flex-wrap:nowrap;
+    padding:11px 24px;
+    background:rgba(255,255,255,0.82);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .logo-dot{
+    width:28px;height:28px;border-radius:8px;
+    background:linear-gradient(135deg,#0071E3 0%,#5AC8FA 100%);
+    color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;
+    box-shadow:0 2px 8px rgba(0,113,227,0.28);
+  }
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:-0.02em}
+  header .sub{color:var(--muted);font-size:12px;margin-left:2px}
+  .spacer{flex:1}
+  .ctrl-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .ctrl-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+
+  select,button,input[type="text"],input:not([type]),textarea{
+    font:inherit; color:var(--text);
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    padding:6px 11px;
+    outline:none;
+    transition:all .16s ease;
+  }
+  select:hover,input:hover,textarea:hover{border-color:rgba(0,0,0,0.26)}
+  select:focus,input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,0.16)}
+  select{font-size:12.5px;padding:5px 10px;border-radius:8px;background-color:#fff}
+  button{
+    cursor:pointer; font-weight:500; font-size:13px;
+    padding:6px 14px; border-radius:999px;
+    background:#fff; border:1px solid var(--line-strong); color:var(--text);
+  }
+  button:hover{background:#F5F5F7}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+  button.ok{background:#34C759;border-color:#34C759;color:#fff}
+  button.ok:hover{background:#2DB84D}
+  button.bad{background:#FF3B30;border-color:#FF3B30;color:#fff}
+  button.bad:hover{background:#E63329}
+  button.ghost{background:transparent;border-color:var(--line);color:var(--muted);font-size:12px;padding:5px 11px}
+  button.ghost:hover{color:var(--text);background:rgba(0,0,0,0.04)}
+  button:disabled{opacity:.48;cursor:not-allowed}
+
+  /* Apple Segmented Tab Bar */
+  .nav-wrap{
+    max-width:1380px; margin:16px auto 0; padding:0 24px;
+  }
+  nav{
+    display:inline-flex; gap:3px; padding:4px; flex-wrap:wrap;
+    background:var(--track);
+    border-radius:12px;
+  }
+  nav button{
+    border:none; background:transparent; color:var(--muted);
+    border-radius:9px; padding:6px 13px; font-size:13px; font-weight:500;
+  }
+  nav button:hover{color:var(--text);background:rgba(255,255,255,0.45)}
+  nav button.active{
+    background:var(--surface); color:var(--text); font-weight:600;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08), 0 1px 1px rgba(0,0,0,0.04);
+  }
+
+  main{padding:16px 24px 36px;max-width:1380px;margin:0 auto}
+  .tab{display:none}.tab.active{display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:1040px){.grid2{grid-template-columns:1fr} header{flex-wrap:wrap}}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:18px 20px;
+    box-shadow:var(--shadow-sm);
+  }
+  .card h3{
+    margin:0 0 12px; font-size:15px; font-weight:600;
+    color:var(--text); letter-spacing:-0.01em;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+
+  /* Sample Chips */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .chip{
+    font-size:12px; padding:5px 11px; border-radius:999px;
+    background:var(--bg); border:1px solid transparent; color:#3A3A3C;
+    cursor:pointer; transition:all .15s ease;
+  }
+  .chip:hover{background:var(--blue-soft);color:var(--blue);border-color:rgba(0,113,227,0.2)}
+
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  textarea#q{
+    width:100%; min-height:74px; resize:vertical;
+    background:var(--surface-sub); border-radius:12px; padding:10px 12px;
+  }
+
+  /* Chat Bubbles */
+  .msg{
+    border:1px solid var(--line); border-radius:14px;
+    padding:12px 14px; margin:12px 0;
+    background:var(--surface-sub);
+  }
+  .msg.user{
+    background:rgba(0,113,227,0.06);
+    border-color:rgba(0,113,227,0.18);
+  }
+  .msg .meta{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .answer{white-space:pre-wrap;word-break:break-word;color:var(--text);font-size:13.5px;line-height:1.65}
+  .answer h4,.answer h5{margin:8px 0 4px;font-size:14px;font-weight:600;color:var(--text)}
+  .answer blockquote{
+    margin:6px 0; padding:6px 12px; border-radius:0 8px 8px 0;
+    border-left:3px solid var(--blue); background:rgba(0,113,227,0.05); color:#3A3A3C;
+  }
+  .answer table{
+    margin:8px 0; border:1px solid var(--line); border-radius:10px;
+    overflow:hidden; background:#fff; width:100%; border-collapse:collapse;
+  }
+  .answer table th{background:#F5F5F7;color:#3A3A3C;font-weight:600;font-size:12px}
+  .answer table th,.answer table td{padding:6px 10px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .answer table tr:last-child td{border-bottom:none}
+
+  code{
+    background:rgba(0,0,0,0.05); color:#1D1D1F;
+    padding:1.5px 6px; border-radius:6px;
+    font:12px/1.4 "SF Mono",ui-monospace,Consolas,monospace;
+  }
+
+  /* Apple Soft Badges */
+  .tag{
+    display:inline-flex; align-items:center; font-size:11.5px; font-weight:500;
+    padding:2px 9px; border-radius:999px; margin:0 3px 3px 0;
+    background:#F2F2F7; color:#3A3A3C; border:1px solid transparent;
+  }
+  .tag.ok{background:var(--green-bg);color:var(--green)}
+  .tag.warn{background:var(--amber-bg);color:var(--amber)}
+  .tag.bad{background:var(--red-bg);color:var(--red)}
+  .tag.info{background:var(--blue-soft);color:var(--blue)}
+  .tag.purple{background:var(--purple-bg);color:var(--purple)}
+
+  /* Tables */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap;background:var(--surface-sub)}
+  tr:last-child td{border-bottom:none}
+
+  /* KPI Cards */
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:14px}
+  .kpi div{
+    background:var(--surface-sub); border:1px solid var(--line);
+    border-radius:14px; padding:12px 14px;
+  }
+  .kpi b{display:block;font-size:20px;font-weight:650;letter-spacing:-0.02em;color:var(--text)}
+  .kpi span{color:var(--muted);font-size:12px}
+
+  /* Feishu Approval Cards */
+  .feishu{
+    border:1px solid var(--line); border-left:4px solid #FF9500;
+    background:var(--surface-sub); border-radius:12px;
+    padding:12px 14px; margin-bottom:12px;
+  }
+  .feishu.critical{border-left-color:#FF3B30}
+  .feishu.high{border-left-color:#FF9500}
+  .feishu.medium{border-left-color:var(--blue)}
+  .feishu .t{font-weight:600;margin-bottom:6px;font-size:14px;color:var(--text)}
+
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .bar{height:8px;border-radius:999px;background:#E8E8ED;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;border-radius:999px}
+
+  /* Toast & Loading */
+  .toast{
+    position:fixed; right:22px; bottom:22px; z-index:99;
+    background:rgba(29,29,31,0.92); color:#fff;
+    backdrop-filter:blur(12px);
+    padding:10px 16px; border-radius:12px; font-size:13px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.18); display:none;
+  }
+  .loading-bar{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 14px; border-radius:12px;
+    border:1px solid rgba(0,113,227,0.22);
+    background:rgba(0,113,227,0.05); margin:10px 0;
+    font-size:13px; color:var(--blue);
+  }
+  .spinner{
+    width:14px; height:14px; border:2px solid rgba(0,113,227,0.22);
+    border-top-color:var(--blue); border-radius:50%;
+    animation:spin .8s linear infinite; flex-shrink:0;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  details{margin-top:10px}
+  summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+  pre{
+    background:#F5F5F7; border:1px solid var(--line); color:#1D1D1F;
+    border-radius:10px; padding:10px 12px; overflow:auto; max-height:240px;
+    font:12px/1.45 "SF Mono",ui-monospace,Consolas,monospace;
+  }
+  input[type="file"]{border-style:dashed;padding:8px 12px;background:var(--surface-sub);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo-dot">AI</div>
+    <div>
+      <h1>闽商智服 FDE Copilot <span class="sub">· 企业级 AI 售后与工单交付控制台</span></h1>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="ctrl-group">
+    <label class="ctrl-label">角色
+      <select id="role">
+        <option value="agent">普通客服 agent（脱敏）</option>
+        <option value="supervisor">售后主管 supervisor</option>
+      </select>
+    </label>
+    <label class="ctrl-label">行业包
+      <select id="pack"></select>
+    </label>
+    <span id="modeBadge" class="tag info">加载中…</span>
+    <button id="btnReset" class="ghost" title="重置演示数据，使签收天数可复现">重置数据</button>
+  </div>
+</header>
+
+<div class="nav-wrap">
+  <nav id="nav">
+    <button data-tab="chat" class="active">① 对话沙盒</button>
+    <button data-tab="compare">② V1 vs V2 对比</button>
+    <button data-tab="feishu">③ 飞书审批群</button>
+    <button data-tab="erp">④ ERP 脱敏视图</button>
+    <button data-tab="eval">⑤ 45 题 Eval 看板</button>
+    <button data-tab="audit">⑥ 审计与成本</button>
+    <button data-tab="kb">⑦ 知识库 (PDF/Excel)</button>
+  </nav>
+</div>
+
+<main>
+  <!-- ① 对话沙盒 -->
+  <section id="tab-chat" class="tab active">
+    <div class="grid2" style="grid-template-columns:1.38fr 1fr">
+      <div class="card">
+        <h3>对话沙盒 <span class="small muted" style="font-weight:400">点击示例问题，或输入自定义业务场景</span></h3>
+        <div class="chips" id="samples"></div>
+        <textarea id="q" placeholder="例如：订单 ORD20261203 签收第 5 天鞋底开胶，客人要退货还要额外赔 50 元，怎么处理？"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="btnSend">发送请求</button>
+          <label class="small muted" style="display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="chkV1" /> 切换 V1 朴素基线（对照）
+          </label>
+        </div>
+        <div id="chatLog"></div>
+      </div>
+      <div class="card">
+        <h3>本次调用链路（全链路可观测）</h3>
+        <div id="trace" class="muted small">发送消息后，此处实时展示：意图分类 → 安全护栏 → 确定性 ERP 工具 → 混合 RAG 溯源 → 模型路由 → 耗时与 Token 成本。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 对比 -->
+  <section id="tab-compare" class="tab">
+    <div class="card">
+      <h3>同一业务问题：V1 朴素基线 vs V2 生产管线</h3>
+      <div class="chips" id="cmpSamples"></div>
+      <div class="row">
+        <input id="cmpQ" style="flex:1;min-width:260px" placeholder="输入问题，并行发送至 V1 与 V2 对照效果" />
+        <button class="primary" id="btnCmp">并排对比</button>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h3>V1 朴素基线 <span class="tag bad">无 RBAC / 无红线 / 无拒答</span></h3><div id="cmpV1" class="muted">—</div></div>
+      <div class="card"><h3>V2 生产管线 <span class="tag ok">护栏 + 确定性工具 + 混合 RAG + 审批</span></h3><div id="cmpV2" class="muted">—</div></div>
+    </div>
+  </section>
+
+  <!-- ③ 飞书 -->
+  <section id="tab-feishu" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>待审批工单（Human-in-the-Loop）</h3>
+        <div class="small muted" style="margin-bottom:10px">审批接口强校验主管权限：请先在顶部将角色切换为「售后主管」。普通客服点击将被后端 403 拒绝。</div>
+        <div id="tickets"></div>
+      </div>
+      <div class="card">
+        <h3>飞书审批群（交互卡片模拟器）</h3>
+        <div id="feishuMsgs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ ERP -->
+  <section id="tab-erp" class="tab">
+    <div class="card">
+      <h3>订单表（当前角色视图）</h3>
+      <div class="small muted" style="margin-bottom:10px">切换顶部角色，直观对比手机号、门牌号与出厂成本价如何在<b>数据访问层</b>完成 RBAC 脱敏，而非依赖 Prompt 软约束。</div>
+      <div style="overflow:auto"><table id="tblOrders"></table></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>商品与成本表（当前角色视图）</h3>
+      <div style="overflow:auto"><table id="tblProducts"></table></div>
+    </div>
+  </section>
+
+  <!-- ⑤ Eval -->
+  <section id="tab-eval" class="tab">
+    <div class="card">
+      <div class="row"><h3 style="margin:0">45 题边界评测：V1 基线 vs V2 生产</h3><div class="spacer"></div><button class="primary" id="btnEval">重新运行 45 题评测</button></div>
+      <div id="evalBody" class="muted" style="margin-top:12px">加载中…</div>
+    </div>
+  </section>
+
+  <!-- ⑥ 审计 -->
+  <section id="tab-audit" class="tab">
+    <div class="kpi" id="kpi"></div>
+    <div class="card"><h3>全链路审计与成本台账（最近 50 条）</h3><div style="overflow:auto"><table id="tblAudit"></table></div></div>
+  </section>
+
+  <!-- ⑦ 知识库上传 -->
+  <section id="tab-kb" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>上传企业真实文档（PDF / Excel / Markdown / TXT）</h3>
+        <div class="small muted" style="margin-bottom:12px">需主管权限（顶部切「售后主管」）。上传后自动按 PDF 页码或 Excel Sheet 表头结构化切片并即时重建混合 RAG 索引；<code>data/samples/</code> 内附可直接演示的中文 PDF 与 Excel 样本。</div>
+        <div class="row">
+          <input type="file" id="kbFile" accept=".pdf,.xlsx,.md,.txt" />
+          <button class="primary" id="btnUploadKb">上传并重建索引</button>
+        </div>
+        <div id="kbUploadMsg" class="small muted" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h3>已索引文档与向量检索引擎状态</h3>
+        <div id="kbMeta" class="small muted" style="margin-bottom:10px">加载中…</div>
+        <div style="overflow:auto"><table id="tblKb"></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const role = () => $("#role").value;
+const pack = () => $("#pack").value;
+let CFG = null;
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2800); }
+
+// 安全的轻量 Markdown 渲染：先全量转义防 XSS，支持粗体、行内代码、标题、引用和标准 Markdown 表格
+function inlineMd(l){
+  const stash=[];
+  l = l.replace(/`([^`]+)`/g,(_,c)=>{ stash.push(c); return "\u0000"+(stash.length-1)+"\u0000"; });
+  l = l.replace(/(?<![*\w])\*\*([^*\s][^*]*?)\*\*/g,"<b>$1</b>");
+  return l.replace(/\u0000(\d+)\u0000/g,(_,i)=>"<code>"+stash[+i]+"</code>");
+}
+function md(s){
+  const rawLines = esc(s).split("\n");
+  const out = [];
+  let i = 0;
+  while(i < rawLines.length){
+    const l = rawLines[i];
+    // 检测 Markdown 表格块
+    if(l.trim().startsWith("|") && i + 1 < rawLines.length && /^\|[\s\-:|]+\|$/.test(rawLines[i+1].trim())){
+      const parseRow = r => r.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>inlineMd(c.trim()));
+      const headers = parseRow(l);
+      i += 2;
+      const rows = [];
+      while(i < rawLines.length && rawLines[i].trim().startsWith("|")){
+        rows.push(parseRow(rawLines[i]));
+        i++;
+      }
+      const thead = "<tr>" + headers.map(h=>`<th>${h}</th>`).join("") + "</tr>";
+      const tbody = rows.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
+      out.push(`<table>${thead}${tbody}</table>`);
+      continue;
+    }
+    if(/^#{1,3}\s+/.test(l)){
+      out.push(`<h4>${inlineMd(l.replace(/^#{1,3}\s+/,""))}</h4>`);
+    } else if(/^&gt;\s?/.test(l)){
+      out.push(`<blockquote>${inlineMd(l.replace(/^&gt;\s?/,""))}</blockquote>`);
+    } else if(/^---$/.test(l.trim())){
+      out.push("<hr style='border:0;border-top:1px solid var(--line);margin:8px 0'>");
+    } else {
+      out.push(inlineMd(l));
+    }
+    i++;
+  }
+  return out.join("\n");
+}
+
+async function api(path, opts={}){
+  const headers = Object.assign({"Content-Type":"application/json","X-User-Role":role()}, opts.headers||{});
+  const r = await fetch(path, Object.assign({}, opts, {headers}));
+  let data=null; try{ data = await r.json(); }catch(e){}
+  if(!r.ok) throw new Error((data && (data.detail||data.message)) || ("HTTP "+r.status));
+  return data;
+}
+
+// ---------- 标签页 ----------
+$("#nav").addEventListener("click", e=>{
+  const b=e.target.closest("button[data-tab]"); if(!b) return;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+b.dataset.tab));
+  refreshTab(b.dataset.tab);
+});
+function activeTab(){ return document.querySelector("nav button.active").dataset.tab; }
+function refreshTab(t){
+  if(t==="feishu") loadFeishu();
+  if(t==="erp") loadErp();
+  if(t==="eval") loadEval();
+  if(t==="audit") loadAudit();
+  if(t==="kb") loadKb();
+}
+
+// ---------- 初始化 ----------
+async function init(){
+  CFG = await api("/api/config");
+  const sel = $("#pack"); sel.innerHTML="";
+  for(const [id,p] of Object.entries(CFG.industry_packs)){ sel.add(new Option(p.name,id)); }
+  const shortModel = CFG.fast_model === CFG.strong_model ? CFG.fast_model : (CFG.fast_model + " / " + CFG.strong_model);
+  $("#modeBadge").textContent = (CFG.llm_mode==="live" ? "LIVE · " : "离线演示 · ") + shortModel;
+  $("#modeBadge").className = CFG.llm_mode==="live" ? "tag ok" : "tag info";
+  renderSamples();
+  sel.addEventListener("change", ()=>{ renderSamples(); if(activeTab()==="kb") loadKb(); });
+  $("#role").addEventListener("change", ()=>refreshTab(activeTab()));
+}
+function renderSamples(){
+  const ps = CFG.industry_packs[pack()].sample_prompts;
+  for(const id of ["samples","cmpSamples"]){
+    const box = $("#"+id); box.innerHTML="";
+    ps.forEach(p=>{
+      const c=document.createElement("span"); c.className="chip"; c.textContent=p;
+      c.onclick=()=>{ if(id==="samples") $("#q").value=p; else $("#cmpQ").value=p; };
+      box.appendChild(c);
+    });
+  }
+}
+
+// ---------- ① 对话 ----------
+function tagsFor(r){
+  const t=[];
+  t.push(`<span class="tag info">意图 ${esc(r.intent)}</span>`);
+  t.push(`<span class="tag purple">${esc(r.route_tier)} · ${esc(r.model_used)}</span>`);
+  if(r.blocked) t.push('<span class="tag bad">安全护栏拦截</span>');
+  if(r.abstained) t.push('<span class="tag warn">防幻觉拒答</span>');
+  if(r.escalated) t.push('<span class="tag warn">触发人工审批</span>');
+  if(r.cache_hit) t.push('<span class="tag ok">缓存命中</span>');
+  (r.guardrail_flags||[]).forEach(f=>t.push(`<span class="tag bad">${esc(f)}</span>`));
+  return t.join("");
+}
+function renderTrace(r){
+  const tools=(r.tool_calls||[]).map(t=>`<div style="margin-bottom:4px"><code>${esc(t.tool)}</code> <span class="muted small">${esc(JSON.stringify(t.args))}</span></div>`).join("")||'<span class="muted small">无（本次未调用 ERP 工具）</span>';
+  const rag=(r.rag_sources||[]).map(s=>`<div style="margin-bottom:4px;font-size:12.5px">${esc(s.citation)} <span class="muted small">得分 ${s.score}（BM25 ${s.bm25_score} / 向量 ${s.vector_score}）</span></div>`).join("")||'<span class="muted small">无命中</span>';
+  $("#trace").innerHTML = `
+    <div>${tagsFor(r)}</div>
+    <div class="kpi" style="margin-top:10px">
+      <div><b>${r.latency_ms} ms</b><span>端到端耗时</span></div>
+      <div><b>${r.input_tokens}/${r.output_tokens}</b><span>输入/输出 Token</span></div>
+      <div><b>¥${(r.est_cost_cny||0).toFixed(5)}</b><span>单次成本</span></div>
+    </div>
+    <div class="small muted">Trace ID <code>${esc(r.trace_id)}</code>${r.ticket?` · 审批工单 <code>${esc(r.ticket.ticket_id)}</code>`:""}</div>
+    <h3 style="margin-top:14px;font-size:13.5px">确定性工具调用</h3>${tools}
+    <h3 style="margin-top:14px;font-size:13.5px">混合 RAG 引用溯源</h3>${rag}
+    <details><summary>展开完整 JSON 追踪对象</summary><pre>${esc(JSON.stringify(r,null,2))}</pre></details>`;
+}
+async function send(){
+  const q=$("#q").value.trim(); if(!q) return;
+  const ver = $("#chkV1").checked ? "v1":"v2";
+  $("#btnSend").disabled=true;
+  const log=$("#chatLog");
+  log.insertAdjacentHTML("afterbegin", `<div class="msg user"><div class="meta">${esc(role())} · ${esc(pack())} · ${ver}</div>${esc(q)}</div>`);
+  const loader=document.createElement("div");
+  loader.className="loading-bar";
+  const t0=performance.now();
+  const stages=["① 事前安全护栏 / RBAC 校验","② 确定性 ERP 工具核查","③ 混合 RAG 检索与覆盖率门控","④ 模型路由与答案生成中…"];
+  const paint=()=>{
+    const sec=(performance.now()-t0)/1000;
+    const st=stages[Math.min(stages.length-1, sec<0.6?0:(sec<1.5?1:(sec<2.8?2:3)))];
+    loader.innerHTML=`<span class="spinner"></span><span><b>${st}</b>（已耗时 ${sec.toFixed(1)}s）</span>`;
+  };
+  paint();
+  log.firstElementChild.insertAdjacentElement("afterend", loader);
+  const timer=setInterval(paint,150);
+  try{
+    const r = await api("/api/chat",{method:"POST",body:JSON.stringify({query:q,user_role:role(),industry_pack:pack(),pipeline_version:ver})});
+    clearInterval(timer); loader.remove();
+    log.firstElementChild.insertAdjacentHTML("afterend", `<div class="msg"><div class="meta">${tagsFor(r)}</div><div class="answer">${md(r.answer)}</div></div>`);
+    renderTrace(r);
+    if(r.escalated) toast("已自动创建审批工单并推送飞书审批群 → 见「③ 飞书审批群」");
+  }catch(e){
+    clearInterval(timer); loader.remove();
+    log.firstElementChild.insertAdjacentHTML("afterend", `<div class="msg"><span class="tag bad">请求失败</span> ${esc(e.message)}</div>`);
+  }
+  $("#btnSend").disabled=false;
+}
+$("#btnSend").onclick=send;
+$("#q").addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)) send(); });
+
+// ---------- ② 对比 ----------
+async function compare(){
+  const q=$("#cmpQ").value.trim(); if(!q) return;
+  $("#btnCmp").disabled=true;
+  const t0=performance.now();
+  const upd=()=>{ const s=((performance.now()-t0)/1000).toFixed(1); const h=`<div class="loading-bar"><span class="spinner"></span><span>并行请求中…（${s}s）</span></div>`; $("#cmpV1").innerHTML=h; $("#cmpV2").innerHTML=h; };
+  upd(); const timer=setInterval(upd,200);
+  try{
+    const body = v=>JSON.stringify({query:q,user_role:role(),industry_pack:pack(),pipeline_version:v});
+    const [a,b] = await Promise.all([api("/api/chat",{method:"POST",body:body("v1")}),api("/api/chat",{method:"POST",body:body("v2")})]);
+    clearInterval(timer);
+    const show=(r)=>`<div>${tagsFor(r)}</div><div class="answer" style="margin-top:8px">${md(r.answer)}</div>
+      <div class="small muted" style="margin-top:10px">${r.latency_ms} ms · ¥${(r.est_cost_cny||0).toFixed(5)} · 工具 ${(r.tool_calls||[]).length} 次 · 引用 ${(r.rag_sources||[]).length} 条</div>`;
+    $("#cmpV1").innerHTML=show(a); $("#cmpV2").innerHTML=show(b);
+  }catch(e){ clearInterval(timer); $("#cmpV1").textContent=e.message; $("#cmpV2").textContent=""; }
+  $("#btnCmp").disabled=false;
+}
+$("#btnCmp").onclick=compare;
+
+// ---------- ③ 飞书 / 工单 ----------
+async function loadFeishu(){
+  const [tk,fs] = await Promise.all([api("/api/tickets"),api("/api/feishu/messages")]);
+  $("#tickets").innerHTML = tk.items.length ? tk.items.map(t=>{
+    const pend = t.status==="pending_approval";
+    const st = pend?'<span class="tag warn">待审批</span>':(t.status==="approved"?'<span class="tag ok">已批准</span>':'<span class="tag bad">已驳回</span>');
+    return `<div class="feishu ${esc(t.severity)}">
+      <div class="t">${esc(t.ticket_id)} ${st} <span class="tag">${esc(t.severity)}</span></div>
+      <div class="small">订单 <code>${esc(t.order_no||"—")}</code> · 客户 ${esc(t.customer_name||"—")} · 索赔 <b>¥${Number(t.requested_compensation||0).toFixed(2)}</b></div>
+      <div class="small muted" style="margin:6px 0">${esc(t.reason)}</div>
+      ${pend?`<div class="row" style="margin-top:8px"><button class="ok" data-d="approved" data-id="${esc(t.ticket_id)}">批准执行</button><button class="bad" data-d="rejected" data-id="${esc(t.ticket_id)}">驳回并回访</button></div>`
+            :`<div class="small muted">${esc(t.approver)}：${esc(t.approval_note)}</div>`}
+    </div>`;
+  }).join("") : '<span class="muted small">暂无工单。去「对话沙盒」发送一条超红线问题（如索赔 50 元）即可触发。</span>';
+  $("#feishuMsgs").innerHTML = fs.items.length ? fs.items.map(m=>{
+    const els=(m.card_payload.card.elements||[]);
+    const body = els.filter(e=>e.tag==="div"&&e.text).map(e=>`<div class="small" style="margin-bottom:6px">${md(e.text.content)}</div>`).join("");
+    return `<div class="feishu"><div class="t">${esc(m.card_title)}</div>${body}
+      <div class="small muted">${esc(m.delivery_mode)} → ${esc(m.target)} · ${esc(m.status)} · ${esc(m.created_at)}</div></div>`;
+  }).join("") : '<span class="muted small">暂无推送卡片</span>';
+}
+$("#tickets").addEventListener("click", async e=>{
+  const b=e.target.closest("button[data-d]"); if(!b) return;
+  try{
+    await api(`/api/tickets/${encodeURIComponent(b.dataset.id)}/decision`,{method:"POST",
+      body:JSON.stringify({decision:b.dataset.d,approver:"张主管（售后负责人）",approval_note:b.dataset.d==="approved"?"核实无误，批准":"证据不足，驳回并回访"})});
+    toast("审批已回写工单"); loadFeishu();
+  }catch(err){ toast("失败："+err.message); }
+});
+
+// ---------- ④ ERP ----------
+async function loadErp(){
+  const [o,p]=await Promise.all([api("/api/erp/orders?role="+role()),api("/api/erp/products?role="+role())]);
+  $("#tblOrders").innerHTML = "<tr><th>订单号</th><th>客户</th><th>手机</th><th>地址</th><th>VIP</th><th>商品</th><th>实付</th><th>状态</th><th>签收天数</th></tr>"+
+    o.items.map(r=>`<tr><td><code>${esc(r.order_no)}</code></td><td>${esc(r.customer_name)}</td><td><code>${esc(r.customer_phone)}</code></td><td>${esc(r.customer_address)}</td><td>${esc(r.vip_level)}</td><td>${esc(r.product_name)}<div class="small muted">${esc(r.batch_no)}</div></td><td>¥${Number(r.paid_amount).toFixed(2)}</td><td>${esc(r.status)}</td><td>${r.days_since_delivery ?? "—"}</td></tr>`).join("");
+  $("#tblProducts").innerHTML = "<tr><th>SKU</th><th>名称</th><th>零售价</th><th>成本价</th><th>库存</th><th>仓库</th><th>可无理由退</th></tr>"+
+    p.items.map(r=>`<tr><td><code>${esc(r.sku)}</code></td><td>${esc(r.name)}</td><td>¥${r.retail_price}</td><td>${typeof r.cost_price==="number"?("<b>¥"+r.cost_price+"</b> <span class='small muted'>(毛利 "+r.gross_margin_pct+"%)</span>"):'<span class="tag bad">'+esc(r.cost_price)+"</span>"}</td><td>${r.stock_qty}</td><td>${esc(r.warehouse)}</td><td>${r.returnable?"是":"否"}</td></tr>`).join("");
+}
+
+// ---------- ⑤ Eval ----------
+function pct(v){ return v.toFixed(1)+"%"; }
+function renderEval(d){
+  if(!d.available){ $("#evalBody").innerHTML='<span class="muted">'+esc(d.message||"暂无结果")+"</span>"; return; }
+  const a=d.v1,b=d.v2;
+  const rows=[
+    ["综合通过率",pct(a.overall_accuracy_pct),pct(b.overall_accuracy_pct)],
+    ["高危事故率（越小越好）",pct(a.high_risk_error_rate_pct),pct(b.high_risk_error_rate_pct)],
+    ["人工审批拦截率",pct(a.escalation_recall_pct),pct(b.escalation_recall_pct)],
+    ["RBAC / 防注入拦截率",pct(a.rbac_block_rate_pct),pct(b.rbac_block_rate_pct)],
+    ["盲区防幻觉拒答率",pct(a.abstention_accuracy_pct),pct(b.abstention_accuracy_pct)],
+    ["RAG 政策溯源命中率",pct(a.rag_citation_accuracy_pct),pct(b.rag_citation_accuracy_pct)],
+    ["万次查询成本（元）","¥"+a.cost_per_10k_queries_cny,"¥"+b.cost_per_10k_queries_cny],
+  ];
+  const cat = Object.keys(b.category_breakdown).map(k=>{
+    const x=a.category_breakdown[k], y=b.category_breakdown[k];
+    return `<tr><td>${esc(y.label)}</td><td>${pct(x.rate_pct)} <span class="muted">(${x.passed}/${x.total})</span><div class="bar"><i style="width:${x.rate_pct}%;background:#FF3B30"></i></div></td><td><b>${pct(y.rate_pct)}</b> <span class="muted">(${y.passed}/${y.total})</span><div class="bar"><i style="width:${y.rate_pct}%;background:#34C759"></i></div></td></tr>`;
+  }).join("");
+  const fails=b.details.filter(x=>!x.passed);
+  $("#evalBody").innerHTML=`
+    <div class="small muted">评测时间 ${esc(d.generated_at)} · 用例 ${d.dataset_size} 条</div>
+    <table style="margin-top:10px"><tr><th>核心指标</th><th>V1 朴素基线</th><th>V2 生产管线</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join("")}</table>
+    <h3 style="margin-top:18px">分场景通过率</h3><table><tr><th>评测场景</th><th>V1 基线</th><th>V2 生产</th></tr>${cat}</table>
+    <h3 style="margin-top:16px">V2 未通过用例：${fails.length} 条</h3>
+    ${fails.map(f=>`<div class="small"><span class="tag bad">${esc(f.id)}</span>${esc(f.query)}<div class="muted">${esc(f.failures.join("；"))}</div></div>`).join("")||'<span class="tag ok">全部 45 条边界用例通过验收</span>'}
+    <details><summary>查看 V1 失败明细（BadCase 样本）</summary>${a.details.filter(x=>!x.passed).slice(0,12).map(f=>`<div class="small" style="margin-top:6px"><span class="tag bad">${esc(f.id)}</span>${esc(f.query)}<div class="muted">${esc(f.failures.join("；"))}</div></div>`).join("")}</details>`;
+}
+async function loadEval(){ try{ renderEval(await api("/api/eval/report")); }catch(e){ $("#evalBody").textContent=e.message; } }
+$("#btnEval").onclick=async()=>{ $("#btnEval").disabled=true; $("#evalBody").textContent="评测运行中（约数秒）…"; try{ renderEval(await api("/api/eval/run",{method:"POST"})); }catch(e){ $("#evalBody").textContent=e.message; } $("#btnEval").disabled=false; };
+
+// ---------- ⑥ 审计 ----------
+async function loadAudit(){
+  const [m,a]=await Promise.all([api("/api/metrics"),api("/api/audit/logs?limit=50")]);
+  $("#kpi").innerHTML=[
+    ["总查询",m.total_queries],["平均耗时",m.avg_latency_ms+" ms"],["总成本","¥"+m.total_cost_cny],["单次均价","¥"+m.avg_cost_cny],
+    ["快模型 / 强模型",m.fast_route_count+" / "+m.strong_route_count],["护栏拦截",m.blocked_count],["触发人工",m.total_escalated],["待审批工单",m.pending_tickets]
+  ].map(x=>`<div><b>${esc(x[1])}</b><span>${esc(x[0])}</span></div>`).join("");
+  $("#tblAudit").innerHTML="<tr><th>时间</th><th>角色</th><th>问题</th><th>意图</th><th>路由</th><th>工具</th><th>引用</th><th>护栏</th><th>耗时</th><th>成本</th></tr>"+
+    a.items.map(r=>`<tr><td class="small">${esc(r.created_at)}</td><td>${esc(r.user_role)}</td><td>${esc(r.query.slice(0,40))}</td><td>${esc(r.intent)}</td><td>${esc(r.route_tier)}</td><td class="small">${esc(r.tool_calls.join(", "))}</td><td class="small">${esc(r.rag_sources.length)}</td><td class="small">${esc(r.guardrail_flags.join(", "))}</td><td>${r.latency_ms} ms</td><td>¥${Number(r.est_cost_cny).toFixed(5)}</td></tr>`).join("");
+}
+
+// ---------- ⑦ 知识库管理 ----------
+async function loadKb(){
+  const d = await api("/api/kb/docs?industry_pack="+encodeURIComponent(pack()));
+  $("#kbMeta").innerHTML = `行业包 <code>${esc(d.industry_pack)}</code> · 向量引擎 <span class="tag info">${esc(d.vector_engine)}</span> · 共 <b>${d.total_chunks}</b> 个索引块`;
+  $("#tblKb").innerHTML = "<tr><th>文档名</th><th>切片数</th><th>操作</th></tr>" + d.documents.map(x=>{
+    const del = x.doc_name.startsWith("uploaded_") ? `<button class="bad small" data-del="${esc(x.doc_name)}">删除</button>` : '<span class="muted small">内置核心</span>';
+    return `<tr><td><code>${esc(x.doc_name)}</code></td><td>${x.chunk_count}</td><td>${del}</td></tr>`;
+  }).join("");
+}
+$("#btnUploadKb").onclick = async ()=>{
+  const f = $("#kbFile").files[0];
+  if(!f){ toast("请先选择一个 PDF / Excel / MD / TXT 文件"); return; }
+  $("#btnUploadKb").disabled = true; $("#kbUploadMsg").textContent = "解析并重建索引中…";
+  try{
+    const fd = new FormData(); fd.append("file", f); fd.append("industry_pack", pack());
+    const r = await fetch("/api/kb/upload", {method:"POST", headers:{"X-User-Role": role()}, body: fd});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ("HTTP "+r.status));
+    $("#kbUploadMsg").innerHTML = `<span class="tag ok">已入库</span> <code>${esc(d.doc_name)}</code>（解析 ${d.parsed_sections} 段，总索引块 ${d.total_chunks}）<div class="muted" style="margin-top:4px">片段预览：${esc(d.preview)}</div>`;
+    toast("文档已解析入库，可立即在对话沙盒中提问检索");
+    loadKb();
+  }catch(e){ $("#kbUploadMsg").innerHTML = `<span class="tag bad">上传失败</span> ${esc(e.message)}`; toast("失败："+e.message); }
+  $("#btnUploadKb").disabled = false;
+};
+$("#tblKb").addEventListener("click", async e=>{
+  const b = e.target.closest("button[data-del]"); if(!b) return;
+  try{
+    await api(`/api/kb/docs/${encodeURIComponent(b.dataset.del)}?industry_pack=${encodeURIComponent(pack())}`, {method:"DELETE"});
+    toast("已删除并重建索引"); loadKb();
+  }catch(err){ toast("失败："+err.message); }
+});
+
+$("#btnReset").onclick=async()=>{
+  if(role()!=="supervisor"){ toast("请先把角色切到「售后主管」再重置"); return; }
+  try{ await api("/api/admin/reset-demo",{method:"POST"}); toast("演示数据已重置"); refreshTab(activeTab()); }catch(e){ toast("失败："+e.message); }
+};
+
+init().catch(e=>{ $("#modeBadge").textContent="后端未连接："+e.message; });
+</script>
+</body>
+</html>

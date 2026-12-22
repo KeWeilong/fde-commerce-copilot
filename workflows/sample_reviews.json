@@ -1,0 +1,82 @@
+[
+  {
+    "review_id": "AMZ-US-9001",
+    "platform": "Amazon US",
+    "sku": "SKU-FJ-001",
+    "batch_no": "2026-10-B",
+    "rating": 1,
+    "author": "Mike R.",
+    "text": "The sole started peeling off after only 4 days of jogging! Total trash, I am going to report this as counterfeit and leave a 1-star review with photos unless I get a full refund plus $20 compensation.",
+    "created_at": "2026-12-19T14:22:00Z"
+  },
+  {
+    "review_id": "AMZ-US-9002",
+    "platform": "Amazon US",
+    "sku": "SKU-FJ-002",
+    "batch_no": "2026-11-A",
+    "rating": 2,
+    "author": "Elena K.",
+    "text": "Too narrow in the toe box for wide feet. Quality looks decent, but sizing chart did not warn clearly enough. Had to return for one size up.",
+    "created_at": "2026-12-19T16:10:00Z"
+  },
+  {
+    "review_id": "TT-UK-9003",
+    "platform": "TikTok Shop UK",
+    "sku": "SKU-FJ-003",
+    "batch_no": "2026-11-C",
+    "rating": 1,
+    "author": "Liam W.",
+    "text": "Package stuck in customs for 12 days with zero tracking update! Terrible shipping experience, want my money back right now.",
+    "created_at": "2026-12-19T18:05:00Z"
+  },
+  {
+    "review_id": "ALI-B2B-9004",
+    "platform": "阿里国际站询盘",
+    "sku": "SKU-FJ-001",
+    "batch_no": "",
+    "rating": 5,
+    "author": "Nordic Sports GmbH",
+    "text": "Hi, we want to OEM 1,200 pairs of breathable running shoes with our own logo for EU market. Can you share REACH compliance certificate, MOQ, sample fee, and lead time?",
+    "created_at": "2026-12-19T19:40:00Z"
+  },
+  {
+    "review_id": "AMZ-US-9005",
+    "platform": "Amazon US",
+    "sku": "SKU-FJ-001",
+    "batch_no": "2026-11-A",
+    "rating": 3,
+    "author": "Jason T.",
+    "text": "Slight glue smell right out of the box, went away after airing out for two days. Cushioning is comfortable for daily walks.",
+    "created_at": "2026-12-19T21:15:00Z"
+  },
+  {
+    "review_id": "TB-CN-9006",
+    "platform": "国内淘宝店",
+    "sku": "SKU-FJ-001",
+    "batch_no": "2026-10-B",
+    "rating": 1,
+    "author": "泉州林先生",
+    "text": "穿了一周前掌开胶，鞋子还磨破脚后跟过敏红肿，不赔偿100元马上打12315投诉并小红书曝光！",
+    "created_at": "2026-12-20T02:11:00Z"
+  },
+  {
+    "review_id": "TB-CN-9007",
+    "platform": "国内抖音小店",
+    "sku": "SKU-FJ-004",
+    "batch_no": "2026-12-CUSTOM",
+    "rating": 2,
+    "author": "厦门张女士",
+    "text": "企业定制刺绣卫衣收到第3天，觉得藏青色和手机里看的有点色差，要求7天无理由退货。",
+    "created_at": "2026-12-20T03:30:00Z"
+  },
+  {
+    "review_id": "AMZ-US-9008",
+    "platform": "Amazon US",
+    "sku": "SKU-FJ-001",
+    "batch_no": "2026-11-A",
+    "rating": 5,
+    "author": "Chloe M.",
+    "text": "Super lightweight and breathable! Ordered half size up as recommended and fits perfectly.",
+    "created_at": "2026-12-20T05:00:00Z"
+  }
+]
